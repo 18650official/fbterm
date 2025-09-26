@@ -206,3 +206,65 @@ void FbDev::setupPalette(bool restore)
 		ioctl(fbdev_fd, FBIOPUTCMAP, &cmap);
 	}
 }
+
+// This is the new, enhanced, and DYNAMIC version of drawEmojiBitmap.
+bool FbDev::drawEmojiBitmap(u32 x, u32 y, u32 code, u8 bc)
+{
+    // 1. Construct the path to the bitmap file.
+    char bitmap_path[256];
+    sprintf(bitmap_path, "/usr/share/emoji/%X.rgb", code);
+
+    // 2. Open the bitmap file.
+    FILE* fp = fopen(bitmap_path, "rb");
+    if (!fp) {
+        return false;
+    }
+
+    // ===================================================================
+    // ==                     --- DYNAMIC SIZE FIX ---                  ==
+    // ===================================================================
+    // Use the font's actual height as the emoji size.
+    // Assumes emojis are square and their size matches the font height.
+    const int EMOJI_SIZE = FH(1); // Get current font height
+    const int EMOJI_WIDTH = FW(2); // Emojis are double-width characters
+    // Dynamically allocate the buffer on the stack (or heap if size is large)
+    unsigned char emoji_buffer[EMOJI_SIZE * EMOJI_WIDTH * 3];
+    // ===================================================================
+
+    size_t bytes_to_read = sizeof(emoji_buffer);
+    size_t bytes_read = fread(emoji_buffer, 1, bytes_to_read, fp);
+    fclose(fp);
+
+    if (bytes_read != bytes_to_read) {
+        fillRect(x, y, FW(2), FH(1), bc);
+        return false; 
+    }
+
+    // 3. Pre-fill the area with the background color.
+    fillRect(x, y, FW(2), FH(1), bc);
+
+    // 4. Get framebuffer memory address.
+    unsigned short *vmem_start = (unsigned short *)mVMemBase;
+    unsigned char *pixel_ptr = emoji_buffer;
+
+    // 5. Loop through each pixel and draw non-black pixels.
+    for (int row = 0; row < EMOJI_SIZE; row++) {
+        if ((y + row) >= mHeight) break;
+
+        unsigned short *dest = vmem_start + (y + row) * (mBytesPerLine / 2) + x;
+        
+        for (int col = 0; col < EMOJI_WIDTH; col++) {
+            if ((x + col) >= mWidth) break;
+
+            unsigned char r = *pixel_ptr++;
+            unsigned char g = *pixel_ptr++;
+            unsigned char b = *pixel_ptr++;
+            
+            if (r != 0 || g != 0 || b != 0) {
+                unsigned short color16 = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
+                *(dest + col) = color16;
+            }
+        }
+    }
+    return true;
+}

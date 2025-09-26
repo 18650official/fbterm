@@ -23,6 +23,7 @@
 
 #include "type.h"
 #include "instance.h"
+#include "vterm.h"
 
 #define NR_COLORS 256
 
@@ -45,7 +46,8 @@ public :
 	void rotateRect(u32 &x, u32 &y, u32 &w, u32 &h);
 	void rotatePoint(u32 w, u32 h, u32 &x, u32 &y);
 
-	void drawText(u32 x, u32 y, u8 fc, u8 bc, u16 num, u16 *text, bool *dw);
+	void drawText(u32 x, u32 y, u8 fc, u8 bc, u16 num, u32 *text, bool *dw);
+	void drawTextTrueColor(u32 x, u32 y, VTerm::CharAttr attr, u16 num, u32 *text, bool *dw); // Our new function
 	void fillRect(u32 x, u32 y, u32 w, u32 h, u8 color);
 
 	bool move(u16 scol, u16 srow, u16 dcol, u16 drow, u16 w, u16 h);
@@ -55,6 +57,9 @@ public :
 
 	void showInfo(bool verbose);
 	virtual void switchVc(bool enter);
+	// Our brand new function for rendering emoji from raw bitmaps!
+    // We make it virtual so that specific drivers like FbDev can implement it.
+    virtual bool drawEmojiBitmap(u32 x, u32 y, u32 code, u8 bc) = 0;
 
 protected:
 	u32 mWidth, mHeight;
@@ -69,7 +74,8 @@ protected:
 	s32 mOffsetCur;
 
 	u8 *mVMemBase;
-	const Color *mPalette;
+	// const Color *mPalette;
+	Color *mPalette;
 
 private:
 	virtual void setupOffset() {}
@@ -77,9 +83,14 @@ private:
 	virtual const s8 *drvId() = 0;
 
 	void eraseMargin(bool top, u16 h);
-	void drawGlyphs(u32 x, u32 y, u8 fc, u8 bc, u16 num, u16 *text, bool *dw);
+	void drawGlyphs(u32 x, u32 y, u8 fc, u8 bc, u16 num, u32 *text, bool *dw);
 	void drawGlyph(u32 x, u32 y, u8 fc, u8 bc, u16 code, bool dw);
 	void adjustOffset(u32 &x, u32 &y);
+
+	// 24-bit true color support
+	void fillRectWithAttr(u32 x, u32 y, u32 w, u32 h, VTerm::CharAttr attr);
+    void drawGlyphsTrueColor(u32 x, u32 y, VTerm::CharAttr attr, u16 num, u32 *text, bool *dw);
+    void drawGlyphTrueColor(u32 x, u32 y, VTerm::CharAttr attr, u16 code, bool dw);
 
 	void initFillDraw();
 	void endFillDraw();

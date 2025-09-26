@@ -30,9 +30,33 @@ public:
 	struct CharAttr {
 		typedef enum { Single = 0, DoubleLeft, DoubleRight } CharType;
 
-		bool operator != (const CharAttr a) {
-			return fcolor != a.fcolor || bcolor != a.bcolor || intensity != a.intensity
-				|| italic != a.italic || underline != a.underline || blink != a.blink || reverse != a.reverse;
+		// bool operator != (const CharAttr a) {
+		// 	return fcolor != a.fcolor || bcolor != a.bcolor || intensity != a.intensity
+		// 		|| italic != a.italic || underline != a.underline || blink != a.blink || reverse != a.reverse;
+		// }
+		bool operator != (const CharAttr& a) const {
+			// 1. 先检查最重要的真彩色模式是否一致
+			if (is_truecolor != a.is_truecolor) return true;
+
+			// 2. 如果处于真彩色模式，就去比较24位的RGB值
+			if (is_truecolor & 1) { // 检查前景
+				if (true_fcolor != a.true_fcolor) return true;
+			}
+			if (is_truecolor & 2) { // 检查背景
+				if (true_bcolor != a.true_bcolor) return true;
+			}
+
+			// 3. 如果不是真彩色模式（或者真彩色也相同），再继续检查原来的所有属性
+			if (fcolor != a.fcolor) return true;
+			if (bcolor != a.bcolor) return true;
+
+			// 4. 最后检查所有其他标志
+			return intensity != a.intensity
+				|| italic != a.italic
+				|| underline != a.underline
+				|| blink != a.blink
+				|| reverse != a.reverse
+				|| type != a.type;
 		}
 
 		u16 fcolor : 8;
@@ -43,6 +67,11 @@ public:
 		u16 blink : 1;
 		u16 reverse : 1;
 		u16 type : 2;
+		// 24-bit color support
+		u32 true_fcolor;
+		u32 true_bcolor;
+		u16 is_truecolor : 2; // 0=none 1=fore 2=back 3=all
+		u16 is_emoji : 1; 
 	};
 
 	typedef enum {
@@ -90,7 +119,7 @@ public:
 	static s32 charWidth(u32 ucs);
 
 protected:
-	virtual void drawChars(CharAttr attr, u16 x, u16 y, u16 w, u16 num, u16 *chars, bool *dws) = 0;
+	virtual void drawChars(CharAttr attr, u16 x, u16 y, u16 w, u16 num, u32 *chars, bool *dws) = 0;
 	virtual bool moveChars(u16 sx, u16 sy, u16 dx, u16 dy, u16 w, u16 h) { return false; }
 	virtual void drawCursor(CharAttr attr, u16 x, u16 y, u16 c) {}
 	virtual void sendBack(const s8 *data) {}
@@ -224,7 +253,7 @@ private:
 	CharsetMap s_g0_charset, s_g1_charset;
 
 	// terminal info
-	u16 *text;
+	u32 *text;
 	CharAttr *attrs;
 	s8 *tab_stops;
 	u16 *linenumbers;

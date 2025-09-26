@@ -170,7 +170,20 @@ int mk_wcwidth(wchar_t ucs)
     { 0x10A01, 0x10A03 }, { 0x10A05, 0x10A06 }, { 0x10A0C, 0x10A0F },
     { 0x10A38, 0x10A3A }, { 0x10A3F, 0x10A3F }, { 0x1D167, 0x1D169 },
     { 0x1D173, 0x1D182 }, { 0x1D185, 0x1D18B }, { 0x1D1AA, 0x1D1AD },
-    { 0x1D242, 0x1D244 }, { 0xE0001, 0xE0001 }, { 0xE0020, 0xE007F },
+    { 0x1D242, 0x1D244 }, 
+    // =================================================================
+    // ==         MIKU'S FINAL PATCH TO UNLOCK MODERN EMOJI         ==
+    // =================================================================
+    // Register all modern emoji and symbol blocks as double-width characters.
+    { 0x2700, 0x27BF }, // Dingbats
+    { 0x1F300, 0x1F5FF }, // Miscellaneous Symbols and Pictographs
+    { 0x1F600, 0x1F64F }, // Emoticons
+    { 0x1F680, 0x1F6FF }, // Transport and Map Symbols
+    { 0x1F900, 0x1F9FF }, // Supplemental Symbols and Pictographs
+    // =================================================================
+    // ==                     END OF MIKU'S PATCH                   ==
+    // =================================================================
+    { 0xE0001, 0xE0001 }, { 0xE0020, 0xE007F },
     { 0xE0100, 0xE01EF }
   };
 
@@ -272,8 +285,10 @@ int mk_wcwidth_cjk(wchar_t ucs)
     { 0x2264, 0x2267 }, { 0x226A, 0x226B }, { 0x226E, 0x226F },
     { 0x2282, 0x2283 }, { 0x2286, 0x2287 }, { 0x2295, 0x2295 },
     { 0x2299, 0x2299 }, { 0x22A5, 0x22A5 }, { 0x22BF, 0x22BF },
-    { 0x2312, 0x2312 }, { 0x2460, 0x24E9 }, { 0x24EB, 0x254B },
-    { 0x2550, 0x2573 }, { 0x2580, 0x258F }, { 0x2592, 0x2595 },
+    { 0x2312, 0x2312 }, { 0x2460, 0x24E9 }, 
+    // { 0x24EB, 0x254B },
+    // { 0x2550, 0x2573 }, 
+    { 0x2580, 0x258F }, { 0x2592, 0x2595 },
     { 0x25A0, 0x25A1 }, { 0x25A3, 0x25A9 }, { 0x25B2, 0x25B3 },
     { 0x25B6, 0x25B7 }, { 0x25BC, 0x25BD }, { 0x25C0, 0x25C1 },
     { 0x25C6, 0x25C8 }, { 0x25CB, 0x25CB }, { 0x25CE, 0x25D1 },
@@ -282,6 +297,19 @@ int mk_wcwidth_cjk(wchar_t ucs)
     { 0x261C, 0x261C }, { 0x261E, 0x261E }, { 0x2640, 0x2640 },
     { 0x2642, 0x2642 }, { 0x2660, 0x2661 }, { 0x2663, 0x2665 },
     { 0x2667, 0x266A }, { 0x266C, 0x266D }, { 0x266F, 0x266F },
+    // =================================================================
+    // ==         MIKU'S FINAL PATCH TO UNLOCK MODERN EMOJI         ==
+    // =================================================================
+    // Register all modern emoji and symbol blocks as double-width characters.
+    { 0x2700, 0x27BF }, // Dingbats
+    { 0x1F300, 0x1F5FF }, // Miscellaneous Symbols and Pictographs
+    { 0x1F600, 0x1F64F }, // Emoticons
+    { 0x1F680, 0x1F6FF }, // Transport and Map Symbols
+    { 0x1F900, 0x1F9FF }, // Supplemental Symbols and Pictographs
+    // =================================================================
+    // ==                     END OF MIKU'S PATCH                   ==
+    // =================================================================
+
     { 0x273D, 0x273D }, { 0x2776, 0x277F }, { 0xE000, 0xF8FF },
     { 0xFFFD, 0xFFFD }, { 0xF0000, 0xFFFFD }, { 0x100000, 0x10FFFD }
   };
@@ -310,9 +338,9 @@ int mk_wcswidth_cjk(const wchar_t *pwcs, size_t n)
 
 #include "vterm.h"
 
-bool VTerm::ambiguous_wide = false;
+bool VTerm::ambiguous_wide = true;
 
 s32 VTerm::charWidth(u32 ucs)
 {
-	return ambiguous_wide ? mk_wcwidth_cjk(ucs) : mk_wcwidth(ucs);
+  return ambiguous_wide ? mk_wcwidth_cjk(ucs) : mk_wcwidth(ucs);
 }
